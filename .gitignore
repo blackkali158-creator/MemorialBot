@@ -1,0 +1,50 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Audio recordings and generated files
+Input_audio/
+output/
+*.wav
+*.mp3
+*.ogg
+*.flac
+
+# Personal datasets
+person_dataset/
+
+# Model weights and downloaded models
+pretrained_models/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.pkl
+*.npy
+*.npz
+*.bin
+
+# Runtime and temporary files
+runtime/
+temp/
+*.log
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
