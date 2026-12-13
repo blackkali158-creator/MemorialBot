@@ -1,1 +1,21 @@
 
+
+einops
+einx
+Flask
+Flask-SocketIO
+google-generativeai
+gradio
+gTTS
+numpy
+ollama
+omegaconf
+packaging
+PyAudio
+safetensors
+soundfile
+soxr
+torch
+torchaudio
+tqdm
+transformers
