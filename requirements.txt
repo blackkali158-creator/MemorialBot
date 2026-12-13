@@ -19,3 +19,27 @@ torch
 torchaudio
 tqdm
 transformers
+
+# Core TTS and model runtime
+torch==2.5.1
+torchaudio==2.5.1
+transformers>=4.45,<5
+numpy>=1.26,<2.1
+
+# Audio processing
+SoundFile==0.12.1
+soxr==0.5.0.post1
+
+# Model configuration and utilities
+omegaconf>=2.3,<3
+safetensors>=0.4.5,<1
+einops>=0.8,<1
+einx==0.3.0
+packaging>=24,<26
+tqdm>=4.66,<5
+
+# Flask application
+Flask>=3.0,<4
+Flask-SocketIO>=5.3,<6
+google-generativeai>=0.8,<1
+gTTS>=2.5,<3
