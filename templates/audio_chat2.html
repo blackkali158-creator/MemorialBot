@@ -1,0 +1,428 @@
+{% extends 'base.html' %}
+{% block title %}Memorial Bot- Audio Chat{% endblock %}
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.1/socket.io.min.js"></script>
+
+<script>
+const socket = io();
+let currentMessage = null;
+let messageBuffer = '';
+let recognition = null;
+let isListening = false;
+let messageId = 0;
+let speechBuffer = '';
+let audioMode = 'personal';
+let currentConversationId = 0;
+
+/* ---------------- WAVEFORM VARIABLES ---------------- */
+
+let audioContext
+let analyser
+let dataArray
+let animation
+let timerInterval
+let startTime
+
+async function startWave(){
+
+const stream = await navigator.mediaDevices.getUserMedia({audio:true})
+
+const canvas = document.getElementById("waveform")
+const ctx = canvas.getContext("2d")
+
+audioContext = new AudioContext()
+
+const source = audioContext.createMediaStreamSource(stream)
+
+analyser = audioContext.createAnalyser()
+analyser.fftSize = 512
+
+source.connect(analyser)
+
+dataArray = new Uint8Array(analyser.frequencyBinCount)
+
+function draw(){
+
+animation = requestAnimationFrame(draw)
+
+analyser.getByteTimeDomainData(dataArray)
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+let barWidth = 3
+let gap = 2
+let x = 0
+
+for(let i=0;i<dataArray.length;i+=8){
+
+let v = (dataArray[i]-128)/128
+let h = Math.abs(v)*40
+
+ctx.fillStyle="#25D366"
+
+ctx.fillRect(x, canvas.height/2-h/2, barWidth, h)
+
+x += barWidth + gap
+
+if(x > canvas.width) break
+
+}
+
+}
+
+draw()
+
+}
+function stopWave(){
+
+cancelAnimationFrame(animation)
+
+clearInterval(timerInterval)
+
+document.getElementById("timer").innerText="00:00"
+
+}
+function startTimer(){
+
+startTime = Date.now()
+
+timerInterval = setInterval(()=>{
+
+let diff = Math.floor((Date.now() - startTime)/1000)
+
+let minutes = Math.floor(diff/60)
+let seconds = diff % 60
+
+let m = minutes < 10 ? "0"+minutes : minutes
+let s = seconds < 10 ? "0"+seconds : seconds
+
+document.getElementById("timer").innerText = m + ":" + s
+
+},1000)
+
+}
+/* ---------------- SOCKET EVENTS ---------------- */
+
+socket.on('receive_audio_message', function(data) {
+    if (data.conversation_id !== currentConversationId) return;
+    const chatBox = document.getElementById('chat-box');
+    const status = document.getElementById('status');
+    status.textContent = 'Generating audio...';
+    chatBox.classList.remove('typing');
+    
+    if (!currentMessage) {
+        currentMessage = document.createElement('div');
+        currentMessage.className = 'message bot-message';
+        chatBox.appendChild(currentMessage);
+    }
+    
+    messageBuffer += data.message;
+    currentMessage.textContent = messageBuffer;
+    chatBox.scrollTop = chatBox.scrollHeight;
+});
+socket.on('audio_stream_end', function(data) {
+
+    if (data.conversation_id !== currentConversationId) return;
+
+    const status = document.getElementById('status');
+
+    currentMessage = null;
+    messageBuffer = '';
+
+    if (data && data.audio_url) {
+
+        const audio = new Audio(data.audio_url);
+
+        status.innerHTML = '🔊 Speaking...';
+
+        audio.play().catch(error => {
+            console.error('Audio playback error:', error);
+            status.textContent = 'Audio error: ' + error;
+        });
+
+        audio.onended = function(){
+            status.textContent = 'Not Listening';
+        };
+
+    }
+
+});
+
+/* ---------------- MAIN LISTEN FUNCTION ---------------- */
+
+function toggleListening() {
+
+    const button = document.getElementById('listen-toggle');
+    const status = document.getElementById('status');
+    
+    if (!isListening) {
+
+        recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+        recognition.lang = 'en-IN';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = function(event) {
+
+            speechBuffer = '';
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+
+                speechBuffer += event.results[i][0].transcript + ' ';
+
+            }
+
+            status.innerHTML = '<span class="recording-icon">🎤</span> Listening: ' + speechBuffer.trim();
+        };
+
+        recognition.onend = function() {
+            if (isListening) recognition.start();
+        };
+
+        recognition.start();
+        isListening = true;
+
+        button.textContent = 'Stop Listening';
+
+        status.textContent = 'Listening...';
+
+        /* START WAVE + TIMER */
+
+        startWave()
+        startTimer()
+
+    } else {
+
+        recognition.stop();
+        isListening = false;
+
+        button.textContent = 'Start Listening';
+
+        status.textContent = 'Typing...';
+
+        stopWave()
+
+        const chatBox = document.getElementById('chat-box');
+        const person = document.getElementById('person-select').value;
+        const transcript = speechBuffer.trim();
+        
+        if (transcript && person) {
+
+            const userMessage = document.createElement('div');
+            userMessage.className = 'message user-message';
+            userMessage.textContent = transcript;
+
+            chatBox.appendChild(userMessage);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            chatBox.classList.add('typing');
+
+            currentConversationId++;
+
+            socket.emit('send_audio_message', {
+                person: person,
+                message: transcript,
+                message_id: messageId++,
+                audio_mode: audioMode,
+                conversation_id: currentConversationId
+            });
+        }
+
+        speechBuffer = '';
+    }
+}
+
+function setAudioMode() {
+    audioMode = document.getElementById('audio-select').value;
+}
+
+function clearChat() {
+    const chatBox = document.getElementById('chat-box');
+    chatBox.innerHTML = '<div id="status">Not Listening</div><div class="input-container"><button id="listen-toggle" onclick="toggleListening()" class="btn">Start Listening</button><button id="clear-chat" onclick="clearChat()" class="btn">Clear Chat</button></div>';
+    currentMessage = null;
+    messageBuffer = '';
+    speechBuffer = '';
+    messageId = 0;
+    currentConversationId = 0;
+    document.getElementById('status').textContent = 'Not Listening';
+}
+</script>
+
+<style>
+
+.recording-icon {
+    color: red;
+    font-size: 20px;
+    animation: pulse 1s infinite;
+    margin-right: 5px;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.chat-box {
+    height: 480px;
+    overflow-y: auto;
+    margin-bottom: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    background: #FFF8E8;
+    position: relative;
+}
+
+.chat-box::after {
+    content: '';
+    position: absolute;
+    bottom: 60px;
+    left: 0;
+    right: 0;
+    height: 40px;
+    background: linear-gradient(transparent, #FFF8E8);
+}
+
+.chat-box.typing::before {
+    content: '';
+}
+
+#status {
+    font-style: italic;
+    color: #2A9D8F;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.audio-selector {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.audio-selector select {
+    padding: 12px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 2px solid #2A9D8F;
+    background: #FFF8E8;
+    color: #2E2E2E;
+    width: 240px;
+}
+
+.input-container {
+    position: absolute;
+    bottom: 10px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* -------- WAVEFORM UI -------- */
+
+.voice-recorder{
+display:flex;
+align-items:center;
+gap:10px;
+background:white;
+padding:6px 10px;
+border-radius:25px;
+box-shadow:0 2px 8px rgba(0,0,0,0.15);
+}
+
+#waveform{
+background:black;
+border-radius:6px;
+}
+
+#timer{
+font-weight:bold;
+font-size:14px;
+}
+
+.speaking-icon{
+color:#2A9D8F;
+font-size:22px;
+margin-right:6px;
+animation:speakPulse 1s infinite;
+}
+
+@keyframes speakPulse{
+0%{transform:scale(1);}
+50%{transform:scale(1.25);}
+100%{transform:scale(1);}
+}
+
+</style>
+
+{% endblock %}
+
+{% block content %}
+
+<section class="chat">
+
+<h1>Audio Chat with Loved Ones</h1>
+
+<div class="person-selector">
+
+<label for="person-select">Select Person:</label>
+
+<select id="person-select">
+
+<option value="">-- Select Person --</option>
+
+{% for person in persons %}
+
+<option value="{{ person }}">{{ person.replace('.json', '') }}</option>
+
+{% endfor %}
+
+</select>
+
+</div>
+
+<div class="audio-selector">
+
+<label for="audio-select">Select Audio:</label>
+
+<select id="audio-select" onchange="setAudioMode()">
+
+<option value="simple">Simple</option>
+
+<option value="personal" selected>Personal</option>
+
+</select>
+
+</div>
+
+<div class="chat-container">
+
+<div id="chat-box" class="chat-box">
+
+<div id="status">Not Listening</div>
+
+<div class="input-container">
+
+<div class="voice-recorder">
+
+<button id="listen-toggle" onclick="toggleListening()" class="btn">🎤</button>
+
+<canvas id="waveform" width="200" height="40"></canvas>
+
+<span id="timer">00:00</span>
+
+</div>
+
+<button id="clear-chat" onclick="clearChat()" class="btn">Clear Chat</button>
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+{% endblock %}

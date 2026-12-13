@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Memorial Bot - Home{% endblock %}
+{% block content %}
+<section class="landing">
+    <h1>Welcome to Memorial Bot</h1>
+    <p>Relive cherished memories and connect with loved ones through heartfelt conversations. Our platform brings the warmth of Maharashtrian traditions to life, blending English, Hindi, and Marathi in every word.</p>
+    <div class="cta-buttons">
+        <a href="{{ url_for('manage_person') }}" class="btn">Manage Persons</a>
+        <a href="{{ url_for('chat') }}" class="btn">Text Chat</a>
+        <a href="{{ url_for('audio_chat') }}" class="btn">Audio Chat</a>
+    </div>
+</section>
+{% endblock %}

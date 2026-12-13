@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% block title %}MemorialBot - Manage Persons{% endblock %}
+{% block head %}
+<script>
+function loadPersonData() {
+    const person = document.getElementById('person-select').value;
+    const form = document.getElementById('person-form');
+    
+    if (!person) {
+        clearForm();
+        return;
+    }
+    
+    fetch("{{ url_for('get_person_data') }}?person=" + person)
+        .then(response => response.json())
+        .then(data => {
+            if (data.person_data) {
+                document.getElementById('name').value = data.person_data.name || '';
+                document.getElementById('gender').value = data.person_data.gender || '';
+                document.getElementById('age').value = data.person_data.age || 65;
+                document.getElementById('traits').value = data.person_data.personality?.traits?.join(', ') || 'warm, philosophical, soft-spoken, storyteller, family-oriented';
+                document.getElementById('tone').value = data.person_data.personality?.tone || 'gentle, advisory';
+                document.getElementById('speech_style').value = data.person_data.speech?.style || 'Mixes English, Hindi proverbs, Marathi sayings';
+                document.getElementById('speech_examples').value = data.person_data.speech?.examples?.join('; ') || 'Dil se dil tak jati hai baat;Ekameka sahayya karu';
+                document.getElementById('memories').value = data.person_data.memories?.join('; ') || 'Loved gardening roses;Told stories of 1980s Delhi;Enjoyed ghazals by Jagjit Singh;Visited Shirdi Sai Baba temple yearly;Cooked Puran Poli during Ganesh Chaturthi';
+                document.getElementById('routine').value = data.person_data.routine?.join('; ') || 'Read Sakal newspaper daily;Walked in Godavari Park;Sipped chai while discussing life';
+                document.getElementById('user_name').value = data.person_data.relationship?.user || '';
+                document.getElementById('relationship_role').value = data.person_data.relationship?.role || 'grandfather';
+                document.getElementById('interactions').value = data.person_data.relationship?.interactions || 'Called me beta, shared wisdom over evening chai, taught resilience';
+                document.getElementById('cultural_habits').value = data.person_data.cultural_context?.habits?.join('; ') || 'Celebrated Ganesh Chaturthi;Enjoyed Vada Pav;Spoke Marathi fluently';
+                document.getElementById('audio_text').value = data.person_data.audio_clip?.text || '';
+                document.getElementById('audio-label').textContent = data.person_data.audio_clip?.filename || 'Drop or select audio file';
+                document.getElementById('audio').value = '';
+                document.getElementById('existing-audio').style.display = data.person_data.audio_clip?.filename ? 'flex' : 'none';
+                if (data.person_data.audio_clip?.filename) {
+                    document.getElementById('existing-audio-file').textContent = `${data.person_data.audio_clip.filename} (${data.person_data.audio_clip.text})`;
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching person data:', error);
+            alert('Error loading person data.');
+        });
+}
+
+function clearForm() {
+    const form = document.getElementById('person-form');
+    form.reset();
+    document.getElementById('name').value = '';
+    document.getElementById('gender').value = '';
+    document.getElementById('age').value = '';
+    document.getElementById('traits').value = 'warm, philosophical, soft-spoken, storyteller, family-oriented';
+    document.getElementById('tone').value = 'gentle, advisory';
+    document.getElementById('speech_style').value = 'Mixes English, Hindi proverbs, Marathi sayings';
+    document.getElementById('speech_examples').value = 'Dil se dil tak jati hai baat;Ekameka sahayya karu';
+    document.getElementById('memories').value = 'Loved gardening roses;Told stories of 1980s Delhi;Enjoyed ghazals by Jagjit Singh;Visited Shirdi Sai Baba temple yearly;Cooked Puran Poli during Ganesh Chaturthi';
+    document.getElementById('routine').value = 'Read Sakal newspaper daily;Walked in Godavari Park;Sipped chai while discussing life';
+    document.getElementById('user_name').value = '';
+    document.getElementById('relationship_role').value = 'grandfather';
+    document.getElementById('interactions').value = 'Called me beta, shared wisdom over evening chai, taught resilience';
+    document.getElementById('cultural_habits').value = 'Celebrated Ganesh Chaturthi;Enjoyed Vada Pav;Spoke Marathi fluently';
+    document.getElementById('audio_text').value = '';
+    document.getElementById('audio-label').textContent = 'Drop or select audio file';
+    document.getElementById('audio').value = '';
+    document.getElementById('existing-audio').style.display = 'none';
+}
+
+function submitForm(event) {
+    event.preventDefault();
+    const form = document.getElementById('person-form');
+    const formData = new FormData(form);
+    const personSelect = document.getElementById('person-select');
+    
+    fetch("{{ url_for('manage_person') }}", {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        alert(data.message);
+        // Update person list and retain selected person
+        fetch("{{ url_for('get_person_list_route') }}")
+            .then(response => response.json())
+            .then(persons => {
+                personSelect.innerHTML = '<option value="">-- New Person --</option>';
+                persons.forEach(person => {
+                    const option = document.createElement('option');
+                    option.value = person;
+                    option.textContent = person.replace('.json', '');
+                    if (person === data.filename) {
+                        option.selected = true;
+                    }
+                    personSelect.appendChild(option);
+                });
+                loadPersonData();
+            });
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error saving person data.');
+    });
+}
+
+function handleDrop(event) {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (file && file.type.startsWith('audio/')) {
+        const input = document.getElementById('audio');
+        input.files = event.dataTransfer.files;
+        document.getElementById('audio-label').textContent = file.name;
+    } else {
+        alert('Please drop an audio file.');
+    }
+}
+
+function handleDragOver(event) {
+    event.preventDefault();
+}
+
+function deleteAudio(filename) {
+    if (confirm('Are you sure you want to delete this audio clip?')) {
+        fetch("{{ url_for('delete_audio') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: filename })
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert(data.message);
+            loadPersonData();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error deleting audio clip.');
+        });
+    }
+}
+
+function updateFileLabel(input) {
+    const label = document.getElementById('audio-label');
+    label.textContent = input.files[0] ? input.files[0].name : 'Drop or select audio file';
+}
+</script>
+<style>
+.audio-upload {
+    margin: 15px 0;
+    padding: 15px;
+    border: 2px dashed #E89C31;
+    border-radius: 8px;
+    background: #FFF8E8;
+    text-align: center;
+    cursor: pointer;
+}
+.audio-upload.dragover {
+    background: #F5E8C7;
+}
+.audio-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #E89C31;
+}
+</style>
+{% endblock %}
+{% block content %}
+<section class="manage-person">
+    <h1>Manage Person Data</h1>
+    <div class="person-selector">
+        <label for="person-select">Select Person:</label>
+        <select id="person-select" onchange="loadPersonData()">
+            <option value="">-- New Person --</option>
+            {% for person in persons %}
+            <option value="{{ person }}" {% if person == person_data|string %}selected{% endif %}>{{ person.replace('.json', '') }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <form id="person-form" onsubmit="submitForm(event)" enctype="multipart/form-data">
+        <label>Name:</label>
+        <input type="text" id="name" name="name" value="{{ person_data.name if person_data else '' }}" placeholder="Enter name" required>
+        
+        <label>Gender:</label>
+        <select id="gender" name="gender" required>
+            <option value="" disabled {% if not person_data %}selected{% endif %}>Select gender</option>
+            <option value="Male" {% if person_data and person_data.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if person_data and person_data.gender == 'Female' %}selected{% endif %}>Female</option>
+        </select>
+        
+        <label>Age:</label>
+        <input type="number" id="age" name="age" value="{{ person_data.age if person_data else '' }}" placeholder="Enter age" required>
+        
+        <label>Personality Traits (comma-separated):</label>
+        <input type="text" id="traits" name="traits" value="{{ person_data.personality.traits|join(', ') if person_data else '' }}" placeholder="warm, philosophical, soft-spoken, storyteller, family-oriented" required>
+        
+        <label>Tone:</label>
+        <input type="text" id="tone" name="tone" value="{{ person_data.personality.tone if person_data else '' }}" placeholder="gentle, advisory" required>
+        
+        <label>Speech Style:</label>
+        <input type="text" id="speech_style" name="speech_style" value="{{ person_data.speech.style if person_data else '' }}" placeholder="Mixes English, Hindi proverbs, Marathi sayings" required>
+        
+        <label>Speech Examples (semicolon-separated):</label>
+        <textarea id="speech_examples" name="speech_examples" placeholder="Dil se dil tak jati hai baat;Ekameka sahayya karu">{{ person_data.speech.examples|join('; ') if person_data else '' }}</textarea>
+        
+        <label>Memories (semicolon-separated):</label>
+        <textarea id="memories" name="memories" placeholder="Loved gardening roses;Told stories of 1980s Delhi;Enjoyed ghazals by Jagjit Singh;Visited Shirdi Sai Baba temple yearly;Cooked Puran Poli during Ganesh Chaturthi">{{ person_data.memories|join('; ') if person_data else '' }}</textarea>
+        
+        <label>Routine (semicolon-separated):</label>
+        <textarea id="routine" name="routine" placeholder="Read Sakal newspaper daily;Walked in Godavari Park;Sipped chai while discussing life">{{ person_data.routine|join('; ') if person_data else '' }}</textarea>
+        
+        <label>User Name:</label>
+        <input type="text" id="user_name" name="user_name" value="{{ person_data.relationship.user if person_data else '' }}" placeholder="Enter your name" required>
+        
+        <label>Relationship Role:</label>
+        <input type="text" id="relationship_role" name="relationship_role" value="{{ person_data.relationship.role if person_data else '' }}" placeholder="grandfather" required>
+        
+        <label>Interactions:</label>
+        <textarea id="interactions" name="interactions" placeholder="Called me beta, shared wisdom over evening chai, taught resilience">{{ person_data.relationship.interactions if person_data else '' }}</textarea>
+        
+        <label>Cultural Habits (semicolon-separated):</label>
+        <textarea id="cultural_habits" name="cultural_habits" placeholder="Celebrated Ganesh Chaturthi;Enjoyed Vada Pav;Spoke Marathi fluently">{{ person_data.cultural_context.habits|join('; ') if person_data else '' }}</textarea>
+        
+        <label>Audio Clip:</label>
+        <div class="audio-upload" ondrop="handleDrop(event)" ondragover="handleDragOver(event)">
+            <label id="audio-label" for="audio">Drop or select audio file</label>
+            <input type="file" id="audio" name="audio" accept="audio/*" onchange="updateFileLabel(this)" style="display: none;">
+            <input type="text" id="audio_text" name="audio_text" placeholder="Text spoken in clip" value="{{ person_data.audio_clip.text if person_data and person_data.audio_clip else '' }}">
+        </div>
+        
+        <div id="existing-audio" class="audio-item" style="display: {% if person_data and person_data.audio_clip %}flex{% else %}none{% endif %};">
+            <span id="existing-audio-file">{{ person_data.audio_clip.filename if person_data and person_data.audio_clip }} ({{ person_data.audio_clip.text if person_data and person_data.audio_clip }})</span>
+            <button type="button" class="btn" onclick="deleteAudio('{{ person_data.audio_clip.filename if person_data and person_data.audio_clip }}')">Delete</button>
+        </div>
+        
+        <button type="submit" class="btn">Save Person</button>
+    </form>
+</section>
+{% endblock %}

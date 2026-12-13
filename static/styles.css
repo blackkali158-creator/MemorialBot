@@ -1,0 +1,298 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap');
+
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg, #FFF8E8 0%, #F5E8C7 100%);
+    color: #2E2E2E;
+    background-image: url('https://www.transparenttextures.com/patterns/warli-art.png');
+    background-size: cover;
+    background-attachment: fixed;
+    background-opacity: 0.3;
+    overflow-x: hidden;
+}
+
+.navbar {
+    background: linear-gradient(to right, #3A2E6B, #2A9D8F);
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-text {
+    font-family: 'Noto Serif', serif;
+    font-size: 28px;
+    color: #E89C31;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    text-shadow: 0 0 6px rgba(232,156,49,0.5);
+}
+
+.logo-icon {
+    font-size: 24px;
+    animation: gentlePulse 2.5s infinite ease-in-out;
+}
+
+@keyframes gentlePulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    gap: 30px;
+    margin: 0;
+}
+
+.nav-links li a {
+    color: #FFF8E8;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 400;
+    transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.nav-links li a:hover {
+    color: #E89C31;
+    transform: translateY(-2px);
+}
+
+.landing, .manage-person, .chat {
+    max-width: 960px;
+    margin: 40px auto;
+    padding: 30px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+    animation: fadeIn 0.6s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+h1 {
+    font-family: 'Noto Serif', serif;
+    color: #3A2E6B;
+    text-align: center;
+    font-size: 36px;
+    margin-bottom: 25px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+}
+
+.cta-buttons {
+    text-align: center;
+    margin-top: 30px;
+}
+
+.btn {
+    background: linear-gradient(45deg, #E89C31, #2A9D8F);
+    color: #FFFFFF;
+    padding: 12px 30px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 12px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(232,156,49,0.3);
+}
+
+.btn:hover {
+    background: linear-gradient(45deg, #2A9D8F, #E89C31);
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(42,157,143,0.4);
+}
+
+.person-selector, .language-selector {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.person-selector select, .language-selector select {
+    padding: 12px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 2px solid #E89C31;
+    background: #FFF8E8;
+    color: #2E2E2E;
+    width: 240px;
+    transition: border-color 0.3s ease;
+}
+
+.person-selector select:focus, .language-selector select:focus {
+    border-color: #2A9D8F;
+    outline: none;
+}
+
+form {
+    display: grid;
+    gap: 15px;
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+form label {
+    font-weight: 600;
+    color: #3A2E6B;
+}
+
+form input, form textarea {
+    padding: 12px;
+    border: 2px solid #E89C31;
+    border-radius: 8px;
+    font-size: 16px;
+    background: #FFF8E8;
+    color: #2E2E2E;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+form input:focus, form textarea:focus {
+    border-color: #2A9D8F;
+    box-shadow: 0 0 6px rgba(42,157,143,0.3);
+    outline: none;
+}
+
+form textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.chat-container {
+    border: 2px solid #E89C31;
+    border-radius: 12px;
+    padding: 20px;
+    background: #FFFFFF;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.chat-box {
+    height: 480px;
+    overflow-y: auto;
+    margin-bottom: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    background: #FFF8E8;
+    position: relative;
+}
+
+.chat-box::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    background: linear-gradient(transparent, #FFF8E8);
+}
+
+.chat-box.typing::before {
+    content: 'Typing...';
+    position: absolute;
+    bottom: 10px;
+    left: 20px;
+    color: #2A9D8F;
+    font-style: italic;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    50% { opacity: 0.5; }
+}
+
+.message {
+    margin: 12px 0;
+    padding: 12px 18px;
+    border-radius: 10px;
+    max-width: 75%;
+    animation: slideMessage 0.4s ease-in-out;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+@keyframes slideMessage {
+    from { opacity: 0; transform: translateX(-15px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.user-message {
+    background: linear-gradient(45deg, #2A9D8F, #E89C31);
+    color: #FFFFFF;
+    margin-left: auto;
+    text-align: right;
+}
+
+.bot-message {
+    background: linear-gradient(45deg, #E89C31, #3A2E6B);
+    color: #FFFFFF;
+}
+
+.input-container {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+#message-input {
+    flex-grow: 1;
+    padding: 12px;
+    border-radius: 8px;
+    border: 2px solid #E89C31;
+    background: #FFF8E8;
+    font-size: 16px;
+    color: #2E2E2E;
+}
+
+#message-input:focus {
+    border-color: #2A9D8F;
+    box-shadow: 0 0 6px rgba(42,157,143,0.3);
+    outline: none;
+}
+
+#clear-chat {
+    background: linear-gradient(45deg, #E89C31, #2A9D8F);
+    color: #FFFFFF;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+#clear-chat:hover {
+    background: linear-gradient(45deg, #2A9D8F, #E89C31);
+    box-shadow: 0 0 10px rgba(42,157,143,0.4);
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    background: linear-gradient(to right, #3A2E6B, #E89C31);
+    color: #FFF8E8;
+    margin-top: 30px;
+    border-top: 3px solid #2A9D8F;
+    box-shadow: 0 -4px 10px rgba(0,0,0,0.1);
+}
+
+footer p {
+    margin: 5px 0;
+    font-size: 16px;
+    font-family: 'Noto Serif', serif;
+}

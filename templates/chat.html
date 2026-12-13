@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Memorial Bot- Chat{% endblock %}
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.1/socket.io.min.js"></script>
+<script>
+const socket = io();
+let currentMessage = null;
+let messageBuffer = '';
+let currentConversationId = 0;
+
+socket.on('receive_text_message', function(data) {
+    if (data.conversation_id !== currentConversationId) return; // Ignore old streams
+    const chatBox = document.getElementById('chat-box');
+    chatBox.classList.remove('typing');
+    
+    if (!currentMessage) {
+        currentMessage = document.createElement('div');
+        currentMessage.className = 'message bot-message';
+        chatBox.appendChild(currentMessage);
+    }
+    
+    messageBuffer += data.message;
+    currentMessage.textContent = messageBuffer;
+    chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+socket.on('text_stream_end', function(data) {
+    if (data.conversation_id !== currentConversationId) return;
+    currentMessage = null;
+    messageBuffer = '';
+});
+
+function sendMessage() {
+    const input = document.getElementById('message-input');
+    const person = document.getElementById('person-select').value;
+    const language = document.getElementById('language-select').value;
+    const message = input.value.trim();
+    
+    if (!message || !person || !language) {
+        if (!person) alert('Please select a person.');
+        if (!language) alert('Please select a language.');
+        return;
+    }
+    
+    const chatBox = document.getElementById('chat-box');
+    const userMessage = document.createElement('div');
+    userMessage.className = 'message user-message';
+    userMessage.textContent = message;
+    chatBox.appendChild(userMessage);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    chatBox.classList.add('typing');
+    
+    currentConversationId++;
+    socket.emit('send_text_message', {
+        person: person,
+        message: message,
+        language: language,
+        conversation_id: currentConversationId
+    });
+    input.value = '';
+}
+
+function clearChat() {
+    const chatBox = document.getElementById('chat-box');
+    chatBox.innerHTML = '';
+    chatBox.classList.remove('typing');
+    currentMessage = null;
+    messageBuffer = '';
+    currentConversationId = 0;
+}
+</script>
+<style>
+.language-selector {
+    margin-bottom: 20px;
+    text-align: center;
+}
+.language-selector select {
+    padding: 12px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 2px solid #2A9D8F;
+    background: #FFF8E8;
+    color: #2E2E2E;
+    width: 240px;
+    transition: border-color 0.3s ease;
+}
+.language-selector select:focus {
+    border-color: #E89C31;
+    outline: none;
+}
+</style>
+{% endblock %}
+{% block content %}
+<section class="chat">
+    <h1>Chat with Loved Ones</h1>
+    <div class="person-selector">
+        <label for="person-select">Select Person:</label>
+        <select id="person-select">
+            <option value="">-- Select Person --</option>
+            {% for person in persons %}
+            <option value="{{ person }}">{{ person.replace('.json', '') }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="language-selector">
+        <label for="language-select">Select Language:</label>
+        <select id="language-select">
+            <option value="English" selected>English</option>
+            <option value="Hindi">Hindi</option>
+        </select>
+    </div>
+    <div class="chat-container">
+        <div id="chat-box" class="chat-box"></div>
+        <div class="input-container">
+            <input type="text" id="message-input" placeholder="Type your message..." onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button onclick="sendMessage()" class="btn">Send</button>
+            <button id="clear-chat" onclick="clearChat()" class="btn">Clear Chat</button>
+        </div>
+    </div>
+</section>
+{% endblock %}
